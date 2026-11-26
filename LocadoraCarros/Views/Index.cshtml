@@ -1,0 +1,245 @@
+@model List<LocadoraCarros.Veiculo>
+@{
+    Layout = null;
+
+    string[] categorias = { "Econômico", "Sedan", "SUV", "Utilitário", "Luxo" };
+    string[] algoritmos = { "Insertion Sort", "Merge Sort", "Quick Sort" };
+    string[] criterios = { "Diária", "Ano", "Modelo" };
+
+    // opcoes que o usuario escolheu (enviadas pelo Controller)
+    string algoritmoEscolhido = ViewBag.Algoritmo;
+    string criterioEscolhido = ViewBag.Criterio;
+    string categoriaEscolhida = ViewBag.Categoria;
+    bool apenasDisponiveis = ViewBag.ApenasDisponiveis;
+    string modeloBuscado = ViewBag.ModeloBuscado;
+    int idDestaque = ViewBag.IdDestaque;
+    string mensagemSucesso = ViewBag.MensagemSucesso;
+    string mensagemErro = ViewBag.MensagemErro;
+}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Locadora de Carros</title>
+    <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+    <header class="topo">
+        <div class="conteudo">
+            <h1>Locadora de Carros</h1>
+            <span class="subtitulo">TED - Estruturas de Dados: ordenação, busca e seleção em lista</span>
+        </div>
+    </header>
+
+    <main class="conteudo">
+
+        @if (mensagemSucesso != "")
+        {
+            <div class="alerta sucesso">@mensagemSucesso</div>
+        }
+        @if (mensagemErro != "")
+        {
+            <div class="alerta erro">@mensagemErro</div>
+        }
+
+        <!-- CADASTRO -->
+        <section class="cartao">
+            <div class="cartao-titulo">
+                <h2>Cadastrar veículo</h2>
+                <button type="button" id="botao-cadastro" class="botao secundario">Mostrar / ocultar</button>
+            </div>
+            <div id="painel-cadastro" class="painel-cadastro">
+                <form method="post" action="/Veiculos/Cadastrar" class="grade-formulario">
+                    <label>Placa
+                        <input type="text" name="placa" maxlength="8" placeholder="ABC1D23" required />
+                    </label>
+                    <label>Marca
+                        <input type="text" name="marca" placeholder="Fiat" required />
+                    </label>
+                    <label>Modelo
+                        <input type="text" name="modelo" placeholder="Argo" required />
+                    </label>
+                    <label>Ano
+                        <input type="number" name="ano" min="1990" max="2027" value="2023" required />
+                    </label>
+                    <label>Categoria
+                        <select name="categoria">
+                            @foreach (string categoria in categorias)
+                            {
+                                <option>@categoria</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Diária (R$)
+                        <input type="number" name="valorDiaria" min="1" step="1" placeholder="150" required />
+                    </label>
+                    <div class="grade-botoes">
+                        <button type="submit" class="botao">Cadastrar</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ORDENACAO, SELECAO E BUSCA -->
+        <section class="cartao">
+            <h2>Ordenar, selecionar e buscar</h2>
+            <form method="get" action="/Veiculos" class="grade-formulario">
+
+                <fieldset>
+                    <legend>Ordenação</legend>
+                    <label>Algoritmo
+                        <select name="algoritmo">
+                            <option value="">Sem ordenação</option>
+                            @foreach (string algoritmo in algoritmos)
+                            {
+                                <option selected="@(algoritmo == algoritmoEscolhido)">@algoritmo</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Ordenar por
+                        <select name="criterio">
+                            @foreach (string criterio in criterios)
+                            {
+                                <option selected="@(criterio == criterioEscolhido)">@criterio</option>
+                            }
+                        </select>
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Seleção (filtros)</legend>
+                    <label>Categoria
+                        <select name="categoria">
+                            <option value="">Todas</option>
+                            @foreach (string categoria in categorias)
+                            {
+                                <option selected="@(categoria == categoriaEscolhida)">@categoria</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="caixa-marcar">
+                        <input type="checkbox" name="apenasDisponiveis" value="true" checked="@apenasDisponiveis" />
+                        Somente disponíveis
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Busca</legend>
+                    <label>Linear - por modelo
+                        <input type="text" name="modeloBuscado" value="@modeloBuscado" placeholder="Ex.: Onix" />
+                    </label>
+                    <label>Binária - por Id
+                        <input type="number" name="idBuscado" min="1" placeholder="Ex.: 7" />
+                    </label>
+                </fieldset>
+
+                <div class="grade-botoes">
+                    <button type="submit" class="botao">Aplicar</button>
+                    <a href="/Veiculos" class="botao secundario">Limpar</a>
+                </div>
+            </form>
+
+            @if (ViewBag.ResultadoOrdenacao != null)
+            {
+                <p class="resultado">@ViewBag.ResultadoOrdenacao</p>
+            }
+            @if (ViewBag.ResultadoLinear != null)
+            {
+                <p class="resultado">@ViewBag.ResultadoLinear</p>
+            }
+            @if (ViewBag.ResultadoBinaria != null)
+            {
+                <p class="resultado">@ViewBag.ResultadoBinaria</p>
+            }
+        </section>
+
+        <!-- FROTA -->
+        <section class="cartao">
+            <h2>Frota (@Model.Count veículo(s))</h2>
+
+            @if (Model.Count == 0)
+            {
+                <p class="vazio">Nenhum veículo encontrado.</p>
+            }
+            else
+            {
+                <div class="tabela-rolagem">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Id</th>
+                                <th>Placa</th>
+                                <th>Veículo</th>
+                                <th>Ano</th>
+                                <th>Categoria</th>
+                                <th>Diária</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (LocadoraCarros.Veiculo veiculo in Model)
+                            {
+                                string classeDaLinha = "";
+                                if (veiculo.Id == idDestaque)
+                                {
+                                    classeDaLinha = "destaque";
+                                }
+
+                                <tr class="@classeDaLinha">
+                                    <td>@veiculo.Id</td>
+                                    <td>@veiculo.Placa</td>
+                                    <td>@veiculo.Marca @veiculo.Modelo</td>
+                                    <td>@veiculo.Ano</td>
+                                    <td>@veiculo.Categoria</td>
+                                    <td>R$ @veiculo.ValorDiaria</td>
+                                    <td>
+                                        @if (veiculo.Disponivel)
+                                        {
+                                            <span class="selo disponivel">Disponível</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="selo alugado">Alugado</span>
+                                        }
+                                    </td>
+                                    <td class="acoes">
+                                        @if (veiculo.Disponivel)
+                                        {
+                                            <form method="post" action="/Veiculos/Alugar" class="linha">
+                                                <input type="hidden" name="id" value="@veiculo.Id" />
+                                                <input type="text" name="cliente" placeholder="Cliente" required />
+                                                <input type="number" name="dias" value="1" min="1" max="365" required />
+                                                <button type="submit" class="botao pequeno">Alugar</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" action="/Veiculos/Devolver" class="linha">
+                                                <input type="hidden" name="id" value="@veiculo.Id" />
+                                                <span class="informacao">@veiculo.Cliente - @veiculo.DiasAlugados dia(s) - R$ @veiculo.TotalAluguel()</span>
+                                                <button type="submit" class="botao pequeno">Devolver</button>
+                                            </form>
+                                        }
+                                        <form method="post" action="/Veiculos/Remover" class="linha" data-confirmar="Remover este veículo da frota?">
+                                            <input type="hidden" name="id" value="@veiculo.Id" />
+                                            <button type="submit" class="botao pequeno perigo">Remover</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </main>
+
+    <footer class="rodape">
+        <div class="conteudo">Projeto acadêmico - Engenharia de Computação</div>
+    </footer>
+
+    <script src="/site.js"></script>
+</body>
+</html>
